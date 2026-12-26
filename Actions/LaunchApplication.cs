@@ -1,6 +1,7 @@
 using System;
 using System.Diagnostics;
 using System.IO;
+using System.Runtime.Versioning;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
 using MoBro.Plugin.SDK.Builders;
@@ -16,18 +17,19 @@ public class LaunchApplication : AbstractAction
 
   protected override string Id => Ids.Action.StartProcess;
   protected override string? Group() => Ids.Group.System;
+  protected override string Description() => Ids.OsDescription(Id);
 
   protected override Func<SettingsBuilder.INameStage, SettingsFieldBase>[] Settings() =>
   [
     sb => sb
       .WithName(PathKey)
       .WithLabel(
-        Ids.Label(PathKey),
-        Ids.Description(PathKey)
+        Ids.OsLabel(PathKey),
+        Ids.OsDescription(PathKey)
       )
       .AsRequired()
       .OfTypeString()
-      .WithRegex("^.*\\.exe$")
+      .WithRegex(OperatingSystem.IsLinux() ? null : "^.*\\.exe$")
       .Build()
   ];
 
@@ -40,6 +42,11 @@ public class LaunchApplication : AbstractAction
     {
       logger.LogWarning("Empty path to .exe provided");
       return Task.FromException(new ArgumentException("Path must not be empty"));
+    }
+
+    if (OperatingSystem.IsLinux())
+    {
+      return StartOnLinux(LinuxLauncher.ExpandPath(rawPath));
     }
 
     // Normalize and expand environment variables, strip quotes
@@ -78,5 +85,54 @@ public class LaunchApplication : AbstractAction
     }
 
     return Task.CompletedTask;
+  }
+
+  [SupportedOSPlatform("linux")]
+  private async Task StartOnLinux(string path)
+  {
+    if (LinuxLauncher.HasExtension(path, ".exe"))
+    {
+      throw new ArgumentException($"Windows programs (.exe) cannot be started on Linux: {path}");
+    }
+
+    var isName = !path.Contains('/');
+    if (LinuxLauncher.HasExtension(path, ".desktop"))
+    {
+      var desktopFile = isName ? LinuxLauncher.FindDesktopFile(path) : Path.GetFullPath(path);
+      if (!File.Exists(desktopFile))
+      {
+        throw new FileNotFoundException($"Application not found: {path}", path);
+      }
+
+      logger.LogInformation("Starting application: {DesktopFile}", desktopFile);
+      await LinuxLauncher.Start(LinuxLauncher.HomeDirectory, LinuxLauncher.Require("gio"), "launch", desktopFile);
+      return;
+    }
+
+    if (isName)
+    {
+      var program = LinuxLauncher.FindInPath(path)
+                    ?? throw new FileNotFoundException($"Program not found: {path}", path);
+
+      logger.LogInformation("Starting program: {Program}", program);
+      await LinuxLauncher.Start(LinuxLauncher.HomeDirectory, program);
+      return;
+    }
+
+    path = Path.GetFullPath(path);
+    if (!File.Exists(path))
+    {
+      throw new FileNotFoundException($"Program not found: {path}", path);
+    }
+
+    if (!LinuxLauncher.IsExecutable(path))
+    {
+      throw new UnauthorizedAccessException(
+        $"File is not executable: {path}. Allow it in the properties of the file or with 'chmod +x'"
+      );
+    }
+
+    logger.LogInformation("Starting program: {Program}", path);
+    await LinuxLauncher.Start(Path.GetDirectoryName(path)!, path);
   }
 }

@@ -6,6 +6,7 @@
   "assembly": "Plugin.MoBroActions.dll",
   "localization": "Resources/Localization",
   "executionMode": "UserSession",
+  "platforms": ["windows", "linux"],
   "repository": "https://github.com/ModBros/mobro-plugin-mobroactions",
   "homepage": null,
   "tags": [

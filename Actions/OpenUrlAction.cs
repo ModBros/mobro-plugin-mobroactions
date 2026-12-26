@@ -1,5 +1,6 @@
 using System;
 using System.Diagnostics;
+using System.Runtime.Versioning;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
 using MoBro.Plugin.SDK.Builders;
@@ -45,6 +46,11 @@ public class OpenUrlAction : AbstractAction
       return Task.FromException(new ArgumentException("Only http and https URLs are supported"));
     }
 
+    if (OperatingSystem.IsLinux())
+    {
+      return OpenOnLinux(url);
+    }
+
     try
     {
       logger.LogInformation("Opening URL: {Url}", url);
@@ -62,5 +68,13 @@ public class OpenUrlAction : AbstractAction
     }
 
     return Task.CompletedTask;
+  }
+
+  // the shell of .NET would tie a browser started by this to the plugin
+  [SupportedOSPlatform("linux")]
+  private async Task OpenOnLinux(string url)
+  {
+    logger.LogInformation("Opening URL: {Url}", url);
+    await LinuxLauncher.Start(LinuxLauncher.HomeDirectory, LinuxLauncher.Require("xdg-open"), url);
   }
 }
