@@ -45,6 +45,7 @@ public abstract class AbstractAction
   protected abstract Func<SettingsBuilder.INameStage, SettingsFieldBase>[] Settings();
   protected virtual string Category() => Ids.Category.MoBroActions;
   protected virtual string? Group() => null;
+  protected virtual string Description() => Ids.Description(Id);
 
 
   private Metric? BuildMetric()
@@ -68,7 +69,7 @@ public abstract class AbstractAction
     var withActionCategory = MoBroItem
       .CreateAction()
       .WithId(Id)
-      .WithLabel(Ids.Label(Id), Ids.Description(Id))
+      .WithLabel(Ids.Label(Id), Description())
       .OfCategory(Category());
     var builder = (Group() != null ? withActionCategory.OfGroup(Group()!) : withActionCategory.OfNoGroup())
       .WithMetric(Metric()?.Item1)

@@ -14,6 +14,7 @@ public class LockWorkstationAction : AbstractAction
 {
   protected override string Id => Ids.Action.LockWorkstation;
   protected override string? Group() => Ids.Group.System;
+  protected override string Description() => Ids.OsDescription(Id);
 
   protected override Func<SettingsBuilder.INameStage, SettingsFieldBase>[] Settings() => [];
 

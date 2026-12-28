@@ -1,3 +1,5 @@
+using System;
+
 namespace MoBro.Plugin.MoBroActions;
 
 internal static class Ids
@@ -36,4 +38,8 @@ internal static class Ids
 
   public static string Label(string id) => id + "_label";
   public static string Description(string id) => id + "_desc";
+
+  // for texts that differ between the operating systems
+  public static string OsLabel(string id) => OperatingSystem.IsLinux() ? id + "_linux_label" : Label(id);
+  public static string OsDescription(string id) => OperatingSystem.IsLinux() ? id + "_linux_desc" : Description(id);
 }
